@@ -35,13 +35,15 @@
 
       <!-- Project Grid -->
       <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <a
+        <component
+          :is="project.pages?.length ? 'button' : 'a'"
           v-for="project in filteredProjects"
           :key="project.title"
-          :href="project.url"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="bg-steel/30 backdrop-blur-sm border border-silver/10 rounded-xl overflow-hidden flex flex-col hover:border-emerald/40 hover:bg-steel/50 transition-all duration-200 group"
+          v-bind="project.pages?.length
+            ? { type: 'button', 'aria-label': `View walkthrough of ${project.title}` }
+            : { href: project.url, target: '_blank', rel: 'noopener noreferrer' }"
+          @click="project.pages?.length && (activeProject = project)"
+          class="text-left bg-steel/30 backdrop-blur-sm border border-silver/10 rounded-xl overflow-hidden flex flex-col hover:border-emerald/40 hover:bg-steel/50 transition-all duration-200 group"
           data-reveal
         >
           <!-- Preview image (if provided) or placeholder -->
@@ -58,8 +60,8 @@
                 {{ project.icon }}
               </div>
             </div>
-            <!-- External link indicator on hover -->
-            <div class="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+            <!-- External link indicator on hover (GitHub-only cards) -->
+            <div v-if="!project.pages?.length" class="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
               <svg class="w-4 h-4 text-emerald" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
               </svg>
@@ -83,9 +85,15 @@
                 {{ tech }}
               </span>
             </div>
+
+            <p v-if="project.pages?.length" class="mt-4 text-xs font-semibold uppercase tracking-wide text-emerald">
+              View walkthrough · {{ project.pages.length }} {{ project.pages.length === 1 ? 'page' : 'pages' }} →
+            </p>
           </div>
-        </a>
+        </component>
       </section>
+
+      <ProjectWalkthrough :project="activeProject" @close="activeProject = null" />
 
       <!-- GitHub CTA -->
       <section class="mt-20 text-center">
@@ -110,10 +118,12 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { useScrollReveal } from '@/composables/useScrollReveal'
+import ProjectWalkthrough from '@/components/ProjectWalkthrough.vue'
 
 useScrollReveal()
 
 const activeFilter = ref('All')
+const activeProject = ref(null)
 
 const filters = ['All', 'Vue', 'JavaScript', 'HTML/CSS', 'Node.js', 'React']
 
@@ -124,6 +134,12 @@ const projects = [
     url: 'https://github.com/aprilsears/MockStore',
     icon: '🛒',
     preview: '/images/portfolio/mock-store.png',
+    // Walkthrough: one entry per page of the project. Put files in /public/images/portfolio/mock-store/
+    pages: [
+      { title: 'Home', caption: 'Landing page and featured products.', type: 'image', src: '/images/portfolio/mock-store.png' },
+      // { title: 'Product page', caption: 'Details, sizing, add to cart.', type: 'image', src: '/images/portfolio/mock-store/product.png' },
+      // { title: 'Cart flow', caption: 'Screen recording of checkout.', type: 'video', src: '/images/portfolio/mock-store/cart.mp4', poster: '/images/portfolio/mock-store/cart.png' },
+    ],
     tech: ['Vue', 'JavaScript', 'CSS'],
     tags: ['Vue', 'JavaScript'],
   },
